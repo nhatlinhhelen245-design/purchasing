@@ -1,0 +1,1853 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản lý Mua hàng & Hồ sơ Thanh toán</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        zalo: '#0068FF',
+                        'zalo-hover': '#0055D4',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #060911;
+            background-image:
+                radial-gradient(ellipse 80% 50% at 50% -20%, rgba(56, 189, 248, 0.14), transparent 65%),
+                radial-gradient(ellipse 60% 40% at 85% 95%, rgba(99, 102, 241, 0.12), transparent 60%),
+                radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+            background-size: 100% 100%, 100% 100%, 36px 36px;
+            background-attachment: fixed;
+            color: #e2e8f0;
+        }
+        /* Custom Scrollbar tối giản cho nền không gian */
+        .custom-scrollbar::-webkit-scrollbar {
+            height: 6px;
+            width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.4);
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.25);
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: rgba(148, 163, 184, 0.45);
+        }
+        /* Animation cho Modal và Toast */
+        @keyframes fadeInScale {
+            from { opacity: 0; transform: scale(0.96); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .animate-modal {
+            animation: fadeInScale 0.2s ease-out forwards;
+        }
+        /* Tối ưu các bề mặt trắng cũ sang phong cách glass/space minimalism */
+        .bg-white {
+            background-color: rgba(13, 18, 30, 0.72) !important;
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+        }
+        .bg-slate-50, .bg-slate-50\/70, .bg-slate-50\/80 {
+            background-color: rgba(15, 23, 42, 0.45) !important;
+        }
+        .bg-slate-100, .bg-slate-100\/80 {
+            background-color: rgba(30, 41, 59, 0.55) !important;
+        }
+        .border-slate-100, .border-slate-200, .border-slate-300 {
+            border-color: rgba(255, 255, 255, 0.09) !important;
+        }
+        .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
+            border-color: rgba(255, 255, 255, 0.07) !important;
+        }
+        .text-slate-900, .text-slate-800 {
+            color: #f8fafc !important;
+        }
+        .text-slate-700, .text-slate-600 {
+            color: #cbd5e1 !important;
+        }
+        .text-slate-500, .text-slate-400 {
+            color: #94a3b8 !important;
+        }
+        input, textarea, select {
+            background-color: rgba(9, 13, 22, 0.75) !important;
+            color: #f1f5f9 !important;
+            border-color: rgba(255, 255, 255, 0.12) !important;
+        }
+        input::placeholder, textarea::placeholder {
+            color: #64748b !important;
+        }
+    </style>
+</head>
+<body class="bg-[#060911] text-slate-200 min-h-screen flex flex-col selection:bg-sky-500/30 selection:text-sky-200">
+
+    <!-- HEADER -->
+    <header class="bg-[#060911]/70 backdrop-blur-xl border-b border-white/10 sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div class="flex items-center gap-3.5">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500/20 to-indigo-500/20 border border-white/15 text-sky-300 flex items-center justify-center shadow-[0_0_20px_rgba(56,189,248,0.15)]">
+                    <i class="fa-solid fa-file-invoice-dollar text-base"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-semibold tracking-tight text-white leading-tight">Quản lý Mua hàng & Hồ sơ Thanh toán</h1>
+                    <p class="text-xs text-slate-400">Minimalism Space · PR, Hóa đơn, Đề nghị thanh toán & Zalo</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2.5 flex-wrap">
+                <button onclick="openZaloSettings()" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-medium text-sky-300 bg-sky-500/10 hover:bg-sky-500/20 border border-sky-400/20 transition">
+                    <i class="fa-solid fa-gear"></i>
+                    <span>Cài đặt Zalo</span>
+                    <span id="zaloStatusDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+                </button>
+                <button onclick="exportDataJSON()" title="Sao lưu toàn bộ dữ liệu & file" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-200 bg-white/5 hover:bg-white/10 border border-white/10 transition">
+                    <i class="fa-solid fa-download"></i>
+                    <span class="hidden sm:inline">Sao lưu</span>
+                </button>
+                <button onclick="document.getElementById('importJsonInput').click()" title="Khôi phục dữ liệu từ file JSON" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-200 bg-white/5 hover:bg-white/10 border border-white/10 transition">
+                    <i class="fa-solid fa-upload"></i>
+                    <span class="hidden sm:inline">Khôi phục</span>
+                </button>
+                <input type="file" id="importJsonInput" accept="application/json" class="hidden" onchange="importDataJSON(event)">
+                <button id="headerAddBtn" onclick="openOrderModal()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold text-slate-950 bg-white hover:bg-sky-100 shadow-[0_0_20px_rgba(255,255,255,0.12)] transition">
+                    <i class="fa-solid fa-plus"></i>
+                    <span id="headerAddBtnText">Thêm Đơn Hàng Mới</span>
+                </button>
+            </div>
+        </div>
+        <!-- NAVIGATION TABS -->
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center gap-2 border-t border-white/5 bg-transparent">
+            <button onclick="switchTab('orders')" id="tabBtn-orders" class="tab-btn relative px-4 py-3 text-sm font-semibold text-white border-b-2 border-sky-400 transition flex items-center gap-2">
+                <i class="fa-solid fa-file-invoice-dollar text-sky-400"></i>
+                <span>Đơn hàng chính thức</span>
+                <span id="tabBadgeOrders" class="px-2 py-0.5 text-[11px] rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/20 font-semibold">0</span>
+            </button>
+            <button onclick="switchTab('backup')" id="tabBtn-backup" class="tab-btn relative px-4 py-3 text-sm font-medium text-slate-400 border-b-2 border-transparent hover:text-white transition flex items-center gap-2">
+                <i class="fa-solid fa-scale-balanced"></i>
+                <span>Đơn hàng dự bị & So sánh giá NCC</span>
+                <span id="tabBadgeBackup" class="px-2 py-0.5 text-[11px] rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/20 font-semibold">0</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 space-y-6">
+
+        <!-- ======================================================= -->
+        <!-- TAB 1: ĐƠN HÀNG CHÍNH THỨC                              -->
+        <!-- ======================================================= -->
+        <section id="tabPanel-orders" class="space-y-6">
+
+        <!-- SUMMARY CARDS -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <!-- Tổng số đơn hàng -->
+            <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-medium text-slate-500">Tổng số đơn hàng</p>
+                    <p id="statTotal" class="text-3xl font-bold text-slate-900 mt-1">0</p>
+                </div>
+                <div class="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-xl">
+                    <i class="fa-solid fa-boxes-stacked"></i>
+                </div>
+            </div>
+            <!-- Đơn hàng đủ chứng từ -->
+            <div class="bg-white rounded-2xl p-5 border border-emerald-200 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-medium text-emerald-700">Đủ chứng từ</p>
+                    <p id="statComplete" class="text-3xl font-bold text-emerald-600 mt-1">0</p>
+                </div>
+                <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl">
+                    <i class="fa-solid fa-circle-check"></i>
+                </div>
+            </div>
+            <!-- Đơn hàng thiếu chứng từ -->
+            <div class="bg-white rounded-2xl p-5 border border-rose-200 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-medium text-rose-700">Thiếu chứng từ (Cần bổ sung)</p>
+                    <p id="statMissing" class="text-3xl font-bold text-rose-600 mt-1">0</p>
+                </div>
+                <div class="w-12 h-12 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center text-xl">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                </div>
+            </div>
+            <!-- Tổng giá trị đơn hàng & Công nợ -->
+            <div class="bg-white rounded-2xl p-5 border border-sky-200 shadow-sm flex items-center justify-between">
+                <div class="min-w-0">
+                    <p class="text-sm font-medium text-sky-400">Tổng giá trị đơn</p>
+                    <p id="statTotalAmount" class="text-xl sm:text-2xl font-bold text-white mt-1 truncate">0 đ</p>
+                    <p id="statUnpaidAmount" class="text-[11px] text-amber-300 mt-0.5 truncate">Chưa TT: 0 đ</p>
+                </div>
+                <div class="w-12 h-12 rounded-xl bg-sky-500/10 text-sky-300 flex items-center justify-center text-xl shrink-0">
+                    <i class="fa-solid fa-wallet"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- TOOLBAR: TÌM KIẾM & LỌC -->
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div class="relative flex-1 max-w-md">
+                <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                <input type="text" id="searchInput" oninput="renderTable()" placeholder="Tìm theo mã đơn, nhà cung cấp, mặt hàng, SĐT..."
+                    class="w-full pl-10 pr-4 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+            </div>
+            <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-xs font-medium text-slate-500 mr-1">Trạng thái:</span>
+                <button onclick="setFilter('all')" id="filter-all" class="filter-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-blue-600 text-white">Tất cả</button>
+                <button onclick="setFilter('complete')" id="filter-complete" class="filter-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-slate-100 text-slate-600 hover:bg-slate-200">Đủ chứng từ</button>
+                <button onclick="setFilter('missing')" id="filter-missing" class="filter-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-slate-100 text-slate-600 hover:bg-slate-200">Thiếu chứng từ</button>
+            </div>
+        </div>
+
+        <!-- TABLE CONTAINER -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto custom-scrollbar">
+                <table class="w-full text-left border-collapse min-w-[1420px]">
+                    <thead>
+                        <tr class="bg-slate-100/80 border-b border-slate-200 text-xs uppercase tracking-wider text-slate-600 font-semibold">
+                            <th class="px-4 py-3.5 w-32">Mã đơn / Ngày</th>
+                            <th class="px-4 py-3.5 w-48">Nhà cung cấp</th>
+                            <th class="px-4 py-3.5 w-48">Mặt hàng</th>
+                            <th class="px-4 py-3.5 w-36 text-right">Giá trị đơn</th>
+                            <th class="px-4 py-3.5 w-36 text-center">Thanh toán</th>
+                            <th class="px-4 py-3.5 w-44">Liên hệ NCC</th>
+                            <th class="px-4 py-3.5 w-40 text-center">Request Order (PR)</th>
+                            <th class="px-4 py-3.5 w-40 text-center">Hóa đơn thanh toán</th>
+                            <th class="px-4 py-3.5 w-40 text-center">Đề nghị thanh toán</th>
+                            <th class="px-4 py-3.5 w-36 text-center">Chứng từ</th>
+                            <th class="px-4 py-3.5 w-36 text-center">Hành động</th>
+                        </tr>
+                    </thead>
+                    <tbody id="orderTableBody" class="divide-y divide-slate-200 text-sm">
+                        <!-- Dữ liệu sẽ được render bằng JS -->
+                    </tbody>
+                </table>
+            </div>
+            <!-- Empty state -->
+            <div id="emptyState" class="hidden py-16 text-center">
+                <div class="w-16 h-16 mx-auto mb-3 rounded-full bg-slate-100 flex items-center justify-center text-slate-400 text-2xl">
+                    <i class="fa-regular fa-folder-open"></i>
+                </div>
+                <p class="text-slate-600 font-medium">Không tìm thấy đơn hàng nào</p>
+                <p class="text-slate-400 text-sm mt-1">Thử thay đổi bộ lọc hoặc bấm "Thêm Đơn Hàng Mới"</p>
+            </div>
+        </div>
+        </section>
+
+        <!-- ======================================================= -->
+        <!-- TAB 2: ĐƠN HÀNG DỰ BỊ & SO SÁNH GIÁ NCC                 -->
+        <!-- ======================================================= -->
+        <section id="tabPanel-backup" class="hidden space-y-6">
+            <!-- SUMMARY CARDS TAB 2 -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-medium text-slate-500">Tổng hạng mục dự bị</p>
+                        <p id="statBackupTotal" class="text-3xl font-bold text-slate-900 mt-1">0</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-clipboard-list"></i>
+                    </div>
+                </div>
+                <div class="bg-white rounded-2xl p-5 border border-amber-200 shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-medium text-amber-700">Đang cân nhắc giá</p>
+                        <p id="statBackupConsidering" class="text-3xl font-bold text-amber-600 mt-1">0</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-scale-balanced"></i>
+                    </div>
+                </div>
+                <div class="bg-white rounded-2xl p-5 border border-emerald-200 shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-medium text-emerald-700">Đã chốt & Chuyển mua</p>
+                        <p id="statBackupAwarded" class="text-3xl font-bold text-emerald-600 mt-1">0</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-check-double"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TOOLBAR TAB 2 -->
+            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div class="relative flex-1 max-w-md">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                    <input type="text" id="backupSearchInput" oninput="renderBackupList()" placeholder="Tìm theo mặt hàng, nhà cung cấp, ghi chú..."
+                        class="w-full pl-10 pr-4 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                </div>
+                <div class="flex items-center gap-2 flex-wrap">
+                    <span class="text-xs font-medium text-slate-500 mr-1">Trạng thái:</span>
+                    <button onclick="setBackupFilter('all')" id="backup-filter-all" class="backup-filter-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-blue-600 text-white">Tất cả</button>
+                    <button onclick="setBackupFilter('considering')" id="backup-filter-considering" class="backup-filter-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-slate-100 text-slate-600 hover:bg-slate-200">Đang cân nhắc</button>
+                    <button onclick="setBackupFilter('awarded')" id="backup-filter-awarded" class="backup-filter-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-slate-100 text-slate-600 hover:bg-slate-200">Đã chốt</button>
+                </div>
+            </div>
+
+            <!-- DANH SÁCH ĐƠN DỰ BỊ & SO SÁNH -->
+            <div id="backupListContainer" class="space-y-5">
+                <!-- Render bằng JS -->
+            </div>
+
+            <!-- Empty state Tab 2 -->
+            <div id="backupEmptyState" class="hidden bg-white rounded-2xl border border-slate-200 py-16 text-center">
+                <div class="w-16 h-16 mx-auto mb-3 rounded-full bg-slate-100 flex items-center justify-center text-slate-400 text-2xl">
+                    <i class="fa-solid fa-scale-balanced"></i>
+                </div>
+                <p class="text-slate-600 font-medium">Chưa có đơn hàng dự bị nào</p>
+                <p class="text-slate-400 text-sm mt-1">Bấm "Thêm Đơn Dự Bị" để bắt đầu tổng hợp và so sánh báo giá từ nhiều NCC</p>
+            </div>
+        </section>
+
+        <p class="text-xs text-slate-400 text-center">
+            <i class="fa-solid fa-database mr-1"></i>
+            Dữ liệu và file đính kèm được lưu trực tiếp trên trình duyệt của bạn bằng IndexedDB (không mất khi tải lại trang).
+        </p>
+    </main>
+
+    <!-- Hidden Input for quick file upload directly from table -->
+    <input type="file" id="quickFileInput" class="hidden" onchange="handleQuickFileUpload(event)">
+    <!-- Hidden Input for quick quote file upload in Tab 2 -->
+    <input type="file" id="quickQuoteFileInput" class="hidden" onchange="handleQuickQuoteFileUpload(event)">
+
+    <!-- MODAL 1: THÊM / SỬA ĐƠN HÀNG -->
+    <div id="orderModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-2xl max-h-[90vh] flex flex-col animate-modal overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+                <h2 id="orderModalTitle" class="text-lg font-bold text-slate-900">Thêm Đơn Hàng Mới</h2>
+                <button onclick="closeOrderModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+            <form id="orderForm" onsubmit="saveOrder(event)" class="p-6 overflow-y-auto custom-scrollbar space-y-4">
+                <input type="hidden" id="editOrderId">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Mã đơn hàng <span class="text-rose-500">*</span></label>
+                        <input type="text" id="inputCode" required placeholder="VD: PO-004" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Ngày đặt hàng <span class="text-rose-500">*</span></label>
+                        <input type="date" id="inputDate" required class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Nhà cung cấp <span class="text-rose-500">*</span></label>
+                        <input type="text" id="inputSupplier" required placeholder="VD: Công ty TNHH Ánh Dương" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Mặt hàng <span class="text-rose-500">*</span></label>
+                        <input type="text" id="inputItem" required placeholder="VD: Giấy in A4 Double A (50 thùng)" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Giá trị đơn (VNĐ)</label>
+                        <input type="number" id="inputAmount" min="0" step="1000" placeholder="VD: 18500000" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Hạn thanh toán</label>
+                        <input type="date" id="inputDueDate" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Trạng thái thanh toán</label>
+                        <select id="inputPaymentStatus" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                            <option value="unpaid">Chưa thanh toán</option>
+                            <option value="partial">Thanh toán 1 phần</option>
+                            <option value="paid">Đã thanh toán</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Thông tin liên hệ NCC (Tên / SĐT / Zalo / Email)</label>
+                    <input type="text" id="inputContact" placeholder="VD: Chị Lan - 0905123456 (Zalo)" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Ghi chú</label>
+                    <textarea id="inputNote" rows="2" placeholder="Ghi chú thêm về tiến độ giao hàng, thanh toán..." class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none"></textarea>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+                    <div class="p-3 rounded-xl border border-dashed border-slate-300 bg-slate-50">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Request Order (PR)</label>
+                        <input type="file" id="modalFilePR" class="w-full text-[11px] text-slate-500 file:mr-2 file:py-1 file:px-2 file:rounded-lg file:border-0 file:text-[11px] file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
+                        <p id="modalFilePRName" class="text-[11px] text-emerald-600 mt-1 truncate"></p>
+                    </div>
+                    <div class="p-3 rounded-xl border border-dashed border-slate-300 bg-slate-50">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Hóa đơn thanh toán</label>
+                        <input type="file" id="modalFileInvoice" class="w-full text-[11px] text-slate-500 file:mr-2 file:py-1 file:px-2 file:rounded-lg file:border-0 file:text-[11px] file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
+                        <p id="modalFileInvoiceName" class="text-[11px] text-emerald-600 mt-1 truncate"></p>
+                    </div>
+                    <div class="p-3 rounded-xl border border-dashed border-slate-300 bg-slate-50">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Đề nghị thanh toán</label>
+                        <input type="file" id="modalFilePayment" class="w-full text-[11px] text-slate-500 file:mr-2 file:py-1 file:px-2 file:rounded-lg file:border-0 file:text-[11px] file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
+                        <p id="modalFilePaymentName" class="text-[11px] text-emerald-600 mt-1 truncate"></p>
+                    </div>
+                </div>
+                <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-200">
+                    <button type="button" onclick="closeOrderModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 transition">Hủy</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 shadow-sm transition">
+                        <i class="fa-solid fa-floppy-disk mr-1.5"></i> Lưu đơn hàng
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 2: NHẮC NHỞ ZALO -->
+    <div id="zaloModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg animate-modal overflow-hidden">
+            <div class="bg-zalo px-6 py-4 text-white flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <i class="fa-solid fa-comment-dots text-xl"></i>
+                    <h2 class="text-lg font-bold">Nhắc nhở bổ sung chứng từ qua Zalo</h2>
+                </div>
+                <button onclick="closeZaloModal()" class="text-white/80 hover:text-white">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-4">
+                <div class="bg-blue-50 border border-blue-200 rounded-xl p-3 text-xs text-blue-800 leading-relaxed">
+                    <i class="fa-solid fa-circle-info mr-1 text-zalo"></i>
+                    <strong>Lưu ý kỹ thuật:</strong> Để gửi tin nhắn <em>tự động hoàn toàn chạy ngầm</em>, hệ thống cần kết nối server Zalo OA/Webhook. Trên giao diện web tĩnh này, hệ thống đã soạn sẵn nội dung chính xác và hỗ trợ <strong>Copy + mở thẳng Zalo 1-click</strong> để bạn gửi ngay.
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Số điện thoại Zalo người nhận (Zalo của bạn)</label>
+                    <input type="text" id="zaloRecipientPhone" placeholder="VD: 0905123456" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-zalo focus:outline-none">
+                </div>
+
+                <div>
+                    <div class="flex items-center justify-between mb-1">
+                        <label class="block text-sm font-medium text-slate-700">Nội dung tin nhắn tự động tổng hợp:</label>
+                        <button onclick="copyZaloMessage()" class="text-xs font-semibold text-zalo hover:underline flex items-center gap-1">
+                            <i class="fa-regular fa-copy"></i> Copy nội dung
+                        </button>
+                    </div>
+                    <textarea id="zaloMessageText" rows="5" class="w-full p-3 text-sm border border-slate-300 rounded-xl bg-slate-50 focus:ring-2 focus:ring-zalo focus:outline-none font-mono"></textarea>
+                </div>
+
+                <div class="flex items-center justify-end gap-2.5 pt-2">
+                    <button onclick="closeZaloModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 transition">Đóng</button>
+                    <button onclick="copyAndOpenZalo()" class="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-zalo hover:bg-zalo-hover shadow-sm transition flex items-center gap-2">
+                        <i class="fa-solid fa-paper-plane"></i>
+                        <span>Copy & Mở Zalo ngay</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 3: CÀI ĐẶT ZALO -->
+    <div id="zaloSettingsModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-md animate-modal overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+                <h2 class="text-lg font-bold text-slate-900">Cài đặt Zalo nhắc nhở</h2>
+                <button onclick="closeZaloSettings()" class="text-slate-400 hover:text-slate-600">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Số điện thoại Zalo của bạn</label>
+                    <input type="text" id="settingZaloPhone" placeholder="VD: 0905123456" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-zalo focus:outline-none">
+                    <p class="text-xs text-slate-500 mt-1">Khi bấm nút "Nhắc Zalo", đường dẫn sẽ trỏ thẳng đến số này.</p>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Webhook URL (tùy chọn nâng cao)</label>
+                    <input type="url" id="settingZaloWebhook" placeholder="https://..." class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-zalo focus:outline-none">
+                    <p class="text-xs text-slate-500 mt-1">Dùng nếu sau này bạn kết nối n8n, Make.com hoặc server Zalo OA.</p>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button onclick="closeZaloSettings()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200">Hủy</button>
+                    <button onclick="saveZaloSettings()" class="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-zalo hover:bg-zalo-hover">Lưu cài đặt</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 4: XEM TRƯỚC FILE ĐÍNH KÈM -->
+    <div id="previewModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-3xl max-h-[90vh] flex flex-col animate-modal overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-4">
+                <div class="min-w-0">
+                    <h3 id="previewTitle" class="text-base font-bold text-slate-900 truncate">Tên file</h3>
+                    <p id="previewSubtitle" class="text-xs text-slate-500">Chứng từ đính kèm</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <a id="previewDownloadBtn" href="#" download class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-50 text-blue-700 hover:bg-blue-100">
+                        <i class="fa-solid fa-download"></i> Tải xuống
+                    </a>
+                    <button onclick="closePreviewModal()" class="text-slate-400 hover:text-slate-600 p-1">
+                        <i class="fa-solid fa-xmark text-xl"></i>
+                    </button>
+                </div>
+            </div>
+            <div id="previewContent" class="p-6 overflow-auto flex-1 flex items-center justify-center bg-slate-100 min-h-[300px]">
+                <!-- Nội dung xem trước -->
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 5: XÁC NHẬN XÓA -->
+    <div id="confirmModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-sm animate-modal p-6 text-center">
+            <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 mx-auto flex items-center justify-center text-xl mb-3">
+                <i class="fa-solid fa-trash-can"></i>
+            </div>
+            <h3 id="confirmTitle" class="text-lg font-bold text-slate-900">Xác nhận xóa?</h3>
+            <p id="confirmMessage" class="text-sm text-slate-500 mt-1 mb-5">Hành động này không thể hoàn tác.</p>
+            <div class="flex items-center justify-center gap-3">
+                <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 w-full">Hủy</button>
+                <button id="confirmActionBtn" class="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 w-full">Xóa</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 6: THÊM / SỬA ĐƠN HÀNG DỰ BỊ -->
+    <div id="backupModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-xl animate-modal overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+                <h2 id="backupModalTitle" class="text-lg font-bold text-slate-900">Thêm Đơn Hàng Dự Bị</h2>
+                <button onclick="closeBackupModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+            <form id="backupForm" onsubmit="saveBackupOrder(event)" class="p-6 space-y-4">
+                <input type="hidden" id="editBackupId">
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Tên mặt hàng / Nhu cầu sắp mua <span class="text-rose-500">*</span></label>
+                    <input type="text" id="backupInputItem" required placeholder="VD: Ghế công thái học cho văn phòng mới" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Số lượng dự kiến <span class="text-rose-500">*</span></label>
+                        <input type="number" id="backupInputQty" min="1" step="any" required value="1" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Đơn vị tính</label>
+                        <input type="text" id="backupInputUnit" placeholder="VD: Cái, Thùng, Bộ" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Ngày dự kiến cần</label>
+                        <input type="date" id="backupInputDate" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Ghi chú yêu cầu kỹ thuật / Tiêu chí chọn</label>
+                    <textarea id="backupInputNote" rows="2" placeholder="VD: Bảo hành tối thiểu 24 tháng, giao hàng tận nơi tại Đà Nẵng..." class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none"></textarea>
+                </div>
+                <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-200">
+                    <button type="button" onclick="closeBackupModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 transition">Hủy</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 shadow-sm transition">
+                        <i class="fa-solid fa-floppy-disk mr-1.5"></i> Lưu đơn dự bị
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 7: THÊM / SỬA BÁO GIÁ NHÀ CUNG CẤP -->
+    <div id="quoteModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg max-h-[90vh] flex flex-col animate-modal overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+                <h2 id="quoteModalTitle" class="text-lg font-bold text-slate-900">Thêm Báo Giá Nhà Cung Cấp</h2>
+                <button onclick="closeQuoteModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+            <form id="quoteForm" onsubmit="saveQuote(event)" class="p-6 overflow-y-auto custom-scrollbar space-y-4">
+                <input type="hidden" id="quoteBackupId">
+                <input type="hidden" id="editQuoteId">
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Tên nhà cung cấp <span class="text-rose-500">*</span></label>
+                    <input type="text" id="quoteInputSupplier" required placeholder="VD: Nội thất Hòa Phát Miền Trung" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Thông tin liên hệ (SĐT / Zalo / Email)</label>
+                    <input type="text" id="quoteInputContact" placeholder="VD: Anh Hùng - 0905333444" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Đơn giá (VNĐ) <span class="text-rose-500">*</span></label>
+                        <input type="number" id="quoteInputPrice" min="0" step="1000" required placeholder="VD: 1850000" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Trạng thái VAT</label>
+                        <select id="quoteInputVat" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                            <option value="Đã gồm VAT">Đã gồm VAT</option>
+                            <option value="Chưa VAT">Chưa VAT</option>
+                            <option value="Không xuất HĐ">Không xuất HĐ</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Thời gian giao hàng dự kiến</label>
+                    <input type="text" id="quoteInputDelivery" placeholder="VD: 3-5 ngày làm việc" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Ghi chú ưu / nhược điểm</label>
+                    <textarea id="quoteInputNote" rows="2" placeholder="VD: Miễn phí lắp đặt, bảo hành tận nơi nhưng phải cọc 30%..." class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none"></textarea>
+                </div>
+                <div class="p-3 rounded-xl border border-dashed border-slate-300 bg-slate-50">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Đính kèm file báo giá (PDF, ảnh, Excel...)</label>
+                    <input type="file" id="quoteInputFile" class="w-full text-xs text-slate-500 file:mr-2 file:py-1 file:px-2 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
+                    <p id="quoteInputFileName" class="text-[11px] text-emerald-600 mt-1 truncate"></p>
+                </div>
+                <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-200">
+                    <button type="button" onclick="closeQuoteModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 transition">Hủy</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 shadow-sm transition">
+                        <i class="fa-solid fa-floppy-disk mr-1.5"></i> Lưu báo giá
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION -->
+    <div id="toast" class="fixed bottom-5 right-5 z-[60] hidden items-center gap-2.5 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg text-sm font-medium">
+        <i id="toastIcon" class="fa-solid fa-circle-check text-emerald-400"></i>
+        <span id="toastText">Đã lưu thành công</span>
+    </div>
+
+    <script>
+        // ============================================================
+        // CẤU HÌNH INDEXEDDB ĐỂ LƯU ĐƠN HÀNG & FILE ĐÍNH KÈM DUNG LƯỢNG LỚN
+        // ============================================================
+        const DB_NAME = 'PurchaseManagerDB';
+        const DB_VERSION = 2;
+        const STORE_ORDERS = 'orders';
+        const STORE_BACKUPS = 'backupOrders';
+        let db = null;
+        let orders = [];
+        let backupOrders = [];
+        let activeTab = 'orders';
+        let currentFilter = 'all';
+        let currentBackupFilter = 'all';
+        let quickUploadTarget = { orderId: null, field: null };
+        let quickQuoteUploadTarget = { backupId: null, quoteId: null };
+
+        // Khởi tạo IndexedDB
+        function initDB() {
+            return new Promise((resolve, reject) => {
+                const request = indexedDB.open(DB_NAME, DB_VERSION);
+                request.onupgradeneeded = (e) => {
+                    const database = e.target.result;
+                    if (!database.objectStoreNames.contains(STORE_ORDERS)) {
+                        database.createObjectStore(STORE_ORDERS, { keyPath: 'id' });
+                    }
+                    if (!database.objectStoreNames.contains(STORE_BACKUPS)) {
+                        database.createObjectStore(STORE_BACKUPS, { keyPath: 'id' });
+                    }
+                };
+                request.onsuccess = (e) => {
+                    db = e.target.result;
+                    resolve(db);
+                };
+                request.onerror = (e) => reject(e.target.error);
+            });
+        }
+
+        function getAllFromStore(storeName) {
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(storeName, 'readonly');
+                const store = tx.objectStore(storeName);
+                const req = store.getAll();
+                req.onsuccess = () => resolve(req.result || []);
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        function putInStore(storeName, item) {
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(storeName, 'readwrite');
+                const store = tx.objectStore(storeName);
+                const req = store.put(item);
+                req.onsuccess = () => resolve();
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        function deleteFromStore(storeName, id) {
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(storeName, 'readwrite');
+                const store = tx.objectStore(storeName);
+                const req = store.delete(id);
+                req.onsuccess = () => resolve();
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        function getAllOrdersFromDB() { return getAllFromStore(STORE_ORDERS); }
+        function saveOrderToDB(order) { return putInStore(STORE_ORDERS, order); }
+        function deleteOrderFromDB(id) { return deleteFromStore(STORE_ORDERS, id); }
+
+        function getAllBackupsFromDB() { return getAllFromStore(STORE_BACKUPS); }
+        function saveBackupToDB(backup) { return putInStore(STORE_BACKUPS, backup); }
+        function deleteBackupFromDB(id) { return deleteFromStore(STORE_BACKUPS, id); }
+
+        function createMockFile(name, textContent) {
+            return {
+                name,
+                type: 'text/plain',
+                dataUrl: 'data:text/plain;charset=utf-8,' + encodeURIComponent(textContent)
+            };
+        }
+
+        function readFileAsDataURL(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve({
+                    name: file.name,
+                    type: file.type || 'application/octet-stream',
+                    dataUrl: reader.result
+                });
+                reader.onerror = () => reject(reader.error);
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function formatDateVN(dateStr) {
+            if (!dateStr) return '';
+            const parts = dateStr.split('-');
+            if (parts.length !== 3) return dateStr;
+            return `${parts[2]}/${parts[1]}/${parts[0]}`;
+        }
+
+        function getMissingDocs(order) {
+            const missing = [];
+            if (!order.prFile) missing.push('Request Order (PR)');
+            if (!order.invoiceFile) missing.push('Hóa đơn thanh toán');
+            if (!order.paymentFile) missing.push('Đề nghị thanh toán');
+            return missing;
+        }
+
+        function setFilter(filter) {
+            currentFilter = filter;
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.className = 'filter-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-slate-100 text-slate-600 hover:bg-slate-200';
+            });
+            const activeBtn = document.getElementById(`filter-${filter}`);
+            if (activeBtn) {
+                activeBtn.className = 'filter-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-blue-600 text-white';
+            }
+            renderTable();
+        }
+
+        function renderDocCell(order, field, label) {
+            const fileObj = order[field];
+            if (fileObj) {
+                return `
+                    <div class="flex flex-col items-center gap-1.5">
+                        <button onclick="previewFile('${order.id}', '${field}', '${label}')"
+                            class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 max-w-[160px] transition"
+                            title="${fileObj.name}">
+                            <i class="fa-solid fa-file-circle-check shrink-0"></i>
+                            <span class="truncate">${fileObj.name}</span>
+                        </button>
+                        <div class="flex items-center gap-2 text-[11px]">
+                            <button onclick="triggerQuickUpload('${order.id}', '${field}')" class="text-blue-600 hover:underline">Thay</button>
+                            <span class="text-slate-300">|</span>
+                            <button onclick="confirmRemoveFile('${order.id}', '${field}', '${label}')" class="text-rose-500 hover:underline">Xóa</button>
+                        </div>
+                    </div>
+                `;
+            }
+            return `
+                <button onclick="triggerQuickUpload('${order.id}', '${field}')"
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-rose-50 text-rose-600 border border-dashed border-rose-300 hover:bg-rose-100 transition">
+                    <i class="fa-solid fa-paperclip"></i>
+                    <span>Đính kèm</span>
+                </button>
+            `;
+        }
+
+        let toastTimeout = null;
+        function showToast(message, isError = false) {
+            const toast = document.getElementById('toast');
+            const icon = document.getElementById('toastIcon');
+            const text = document.getElementById('toastText');
+            text.textContent = message;
+            icon.className = isError
+                ? 'fa-solid fa-circle-exclamation text-rose-400'
+                : 'fa-solid fa-circle-check text-emerald-400';
+            toast.classList.remove('hidden');
+            toast.classList.add('flex');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('hidden');
+                toast.classList.remove('flex');
+            }, 3000);
+        }
+
+        async function seedSampleData() {
+            const sampleOrders = [
+                {
+                    id: 'sample-1',
+                    code: 'PO-001',
+                    date: '2026-12-18',
+                    dueDate: '2026-12-25',
+                    amount: 18500000,
+                    paymentStatus: 'paid',
+                    supplier: 'Công ty TNHH VPP Ánh Dương',
+                    item: 'Giấy in A4 Double A (50 thùng)',
+                    contact: 'Chị Lan - 0905123456 (Zalo)',
+                    note: 'Đã giao hàng đủ tại kho Đà Nẵng',
+                    prFile: createMockFile('PR-001_GiayInA4.txt', 'Phiếu yêu cầu mua hàng (PR-001)\nMặt hàng: Giấy in A4 Double A - 50 thùng'),
+                    invoiceFile: createMockFile('HD-VAT-001.txt', 'Hóa đơn GTGT số 0004521\nĐơn vị bán: Công ty TNHH VPP Ánh Dương'),
+                    paymentFile: createMockFile('DNTT-001.txt', 'Đề nghị thanh toán PO-001\nSố tiền: 18.500.000 VNĐ')
+                },
+                {
+                    id: 'sample-2',
+                    code: 'PO-002',
+                    date: '2026-12-20',
+                    dueDate: '2026-12-20',
+                    amount: 22500000,
+                    paymentStatus: 'unpaid',
+                    supplier: 'Thiết bị Tin học Miền Trung',
+                    item: 'Màn hình Dell 24 inch (5 cái)',
+                    contact: 'Anh Minh - 0914888999',
+                    note: 'Chờ kế toán gửi hóa đơn và làm ĐNTT',
+                    prFile: createMockFile('PR-002_ManHinhDell.txt', 'Phiếu yêu cầu mua hàng (PR-002)\nMặt hàng: Màn hình Dell 24 inch - 5 cái'),
+                    invoiceFile: null,
+                    paymentFile: null
+                },
+                {
+                    id: 'sample-3',
+                    code: 'PO-003',
+                    date: '2026-12-21',
+                    dueDate: '2026-12-28',
+                    amount: 9800000,
+                    paymentStatus: 'partial',
+                    supplier: 'Công ty Dịch vụ In ấn Sông Hàn',
+                    item: 'In catalogue sản phẩm Q1 (1.000 cuốn)',
+                    contact: 'Chị Thảo - 0935777666',
+                    note: 'Đã cọc 50%, đang thiếu Đề nghị thanh toán',
+                    prFile: createMockFile('PR-003_InCatalogue.txt', 'Phiếu yêu cầu mua hàng (PR-003)\nMặt hàng: In catalogue 1.000 cuốn'),
+                    invoiceFile: createMockFile('HD-VAT-003.txt', 'Hóa đơn điện tử số 0008912 - In ấn Sông Hàn'),
+                    paymentFile: null
+                }
+            ];
+
+            for (const o of sampleOrders) {
+                await saveOrderToDB(o);
+            }
+            orders = sampleOrders;
+        }
+
+        // Dữ liệu mẫu cho Tab 2: Đơn hàng dự bị & So sánh giá NCC
+        async function seedBackupSampleData() {
+            const sampleBackups = [
+                {
+                    id: 'bk-1',
+                    item: 'Ghế công thái học cho phòng họp mới',
+                    quantity: 10,
+                    unit: 'Cái',
+                    neededDate: '2026-12-30',
+                    note: 'Ưu tiên lưới thoáng khí, tựa đầu điều chỉnh được, bảo hành >= 24 tháng.',
+                    status: 'considering',
+                    selectedQuoteId: null,
+                    quotes: [
+                        {
+                            id: 'q-101',
+                            supplier: 'Nội thất Văn phòng Miền Trung',
+                            contact: 'Anh Tuấn - 0905111222 (Zalo)',
+                            unitPrice: 2150000,
+                            vatStatus: 'Đã gồm VAT',
+                            deliveryTime: '2-3 ngày',
+                            note: 'Miễn phí vận chuyển & lắp đặt nội thành Đà Nẵng.',
+                            quoteFile: createMockFile('BaoGia_NoiThatMienTrung.txt', 'Báo giá Ghế công thái học\nĐơn giá: 2.150.000đ/cái (Đã gồm VAT)')
+                        },
+                        {
+                            id: 'q-102',
+                            supplier: 'Siêu thị Nội thất Hòa Phát ĐN',
+                            contact: 'Chị Hà - 0914555666',
+                            unitPrice: 2300000,
+                            vatStatus: 'Đã gồm VAT',
+                            deliveryTime: '5 ngày',
+                            note: 'Thương hiệu lớn, bảo hành 36 tháng nhưng giá cao hơn.',
+                            quoteFile: null
+                        },
+                        {
+                            id: 'q-103',
+                            supplier: 'Xưởng Ghế Văn Phòng Giá Rẻ',
+                            contact: 'Anh Khoa - 0988777888',
+                            unitPrice: 1950000,
+                            vatStatus: 'Chưa VAT',
+                            deliveryTime: '7 ngày',
+                            note: 'Giá tốt nhất nhưng chưa gồm VAT 8% và tự lắp đặt.',
+                            quoteFile: null
+                        }
+                    ]
+                }
+            ];
+
+            for (const b of sampleBackups) {
+                await saveBackupToDB(b);
+            }
+            backupOrders = sampleBackups;
+        }
+
+        // ============================================================
+        // CÁC HÀM TIỆN ÍCH
+        // ============================================================
+        function formatCurrencyVN(amount) {
+            return Number(amount || 0).toLocaleString('vi-VN') + ' đ';
+        }
+
+        function switchTab(tab) {
+            activeTab = tab;
+            const ordersPanel = document.getElementById('tabPanel-orders');
+            const backupPanel = document.getElementById('tabPanel-backup');
+            const ordersBtn = document.getElementById('tabBtn-orders');
+            const backupBtn = document.getElementById('tabBtn-backup');
+            const addBtn = document.getElementById('headerAddBtn');
+            const addBtnText = document.getElementById('headerAddBtnText');
+
+            if (tab === 'orders') {
+                ordersPanel.classList.remove('hidden');
+                backupPanel.classList.add('hidden');
+                ordersBtn.className = 'tab-btn relative px-4 py-3 text-sm font-semibold text-blue-700 border-b-2 border-blue-600 transition flex items-center gap-2';
+                backupBtn.className = 'tab-btn relative px-4 py-3 text-sm font-medium text-slate-600 border-b-2 border-transparent hover:text-slate-900 transition flex items-center gap-2';
+                addBtnText.textContent = 'Thêm Đơn Hàng Mới';
+                addBtn.onclick = () => openOrderModal();
+            } else {
+                ordersPanel.classList.add('hidden');
+                backupPanel.classList.remove('hidden');
+                backupBtn.className = 'tab-btn relative px-4 py-3 text-sm font-semibold text-blue-700 border-b-2 border-blue-600 transition flex items-center gap-2';
+                ordersBtn.className = 'tab-btn relative px-4 py-3 text-sm font-medium text-slate-600 border-b-2 border-transparent hover:text-slate-900 transition flex items-center gap-2';
+                addBtnText.textContent = 'Thêm Đơn Dự Bị';
+                addBtn.onclick = () => openBackupModal();
+                renderBackupList();
+            }
+        }
+
+        function renderTable() {
+            const query = document.getElementById('searchInput').value.trim().toLowerCase();
+            const tbody = document.getElementById('orderTableBody');
+            const emptyState = document.getElementById('emptyState');
+
+            // Cập nhật thống kê
+            const totalCount = orders.length;
+            const completeCount = orders.filter(o => getMissingDocs(o).length === 0).length;
+            const missingCount = totalCount - completeCount;
+            const totalAmount = orders.reduce((sum, o) => sum + (Number(o.amount) || 0), 0);
+            const unpaidAmount = orders
+                .filter(o => o.paymentStatus !== 'paid')
+                .reduce((sum, o) => sum + (Number(o.amount) || 0), 0);
+
+            document.getElementById('statTotal').textContent = totalCount;
+            document.getElementById('statComplete').textContent = completeCount;
+            document.getElementById('statMissing').textContent = missingCount;
+            document.getElementById('statTotalAmount').textContent = formatCurrencyVN(totalAmount);
+            document.getElementById('statUnpaidAmount').textContent = `Chưa TT: ${formatCurrencyVN(unpaidAmount)}`;
+            document.getElementById('tabBadgeOrders').textContent = totalCount;
+
+            // Lọc dữ liệu
+            const filtered = orders.filter(o => {
+                const missing = getMissingDocs(o);
+                if (currentFilter === 'complete' && missing.length > 0) return false;
+                if (currentFilter === 'missing' && missing.length === 0) return false;
+                if (query) {
+                    const haystack = `${o.code} ${o.supplier} ${o.item} ${o.contact}`.toLowerCase();
+                    if (!haystack.includes(query)) return false;
+                }
+                return true;
+            });
+
+            // Sắp xếp mới nhất lên trên
+            filtered.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+            emptyState.classList.add('hidden');
+
+            tbody.innerHTML = filtered.map(o => {
+                const missing = getMissingDocs(o);
+                const isComplete = missing.length === 0;
+
+                const statusBadge = isComplete
+                    ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700"><i class="fa-solid fa-check"></i> Đủ chứng từ</span>`
+                    : `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-100 text-rose-700"><i class="fa-solid fa-circle-exclamation"></i> Thiếu ${missing.length} file</span>`;
+
+                const zaloBtn = !isComplete
+                    ? `<button onclick="openZaloModal('${o.id}')" title="Nhắc nhở bổ sung qua Zalo"
+                        class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-white bg-zalo hover:bg-zalo-hover shadow-sm transition">
+                        <i class="fa-solid fa-comment-dots"></i> Nhắc Zalo
+                       </button>`
+                    : `<span class="text-xs text-slate-400 italic">Đã hoàn tất</span>`;
+
+                const todayStr = new Date().toISOString().split('T')[0];
+                const isOverdue = o.paymentStatus !== 'paid' && o.dueDate && o.dueDate < todayStr;
+                const payStatusMap = {
+                    paid: { label: 'Đã TT', cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-400/30' },
+                    partial: { label: 'TT 1 phần', cls: 'bg-sky-500/15 text-sky-300 border-sky-400/30' },
+                    unpaid: { label: isOverdue ? 'Quá hạn' : 'Chưa TT', cls: isOverdue ? 'bg-rose-500/20 text-rose-300 border-rose-400/40' : 'bg-amber-500/15 text-amber-300 border-amber-400/30' }
+                };
+                const payBadge = payStatusMap[o.paymentStatus || 'unpaid'];
+
+                return `
+                    <tr class="hover:bg-slate-50/80 transition">
+                        <td class="px-4 py-3.5 align-top">
+                            <div class="font-bold text-slate-900">${o.code}</div>
+                            <div class="text-xs text-slate-500 mt-0.5"><i class="fa-regular fa-calendar mr-1"></i>${formatDateVN(o.date)}</div>
+                        </td>
+                        <td class="px-4 py-3.5 align-top">
+                            <div class="font-semibold text-slate-800">${o.supplier}</div>
+                            ${o.note ? `<div class="text-xs text-slate-400 mt-1 line-clamp-2" title="${o.note}"><i class="fa-regular fa-note-sticky mr-1"></i>${o.note}</div>` : ''}
+                        </td>
+                        <td class="px-4 py-3.5 align-top text-slate-700 font-medium">${o.item}</td>
+                        <td class="px-4 py-3.5 align-top text-right font-semibold text-white whitespace-nowrap">
+                            ${o.amount ? formatCurrencyVN(o.amount) : '<span class="text-slate-500 font-normal text-xs">—</span>'}
+                        </td>
+                        <td class="px-4 py-3.5 align-top text-center">
+                            <button onclick="cyclePaymentStatus('${o.id}')" title="Bấm để đổi trạng thái thanh toán"
+                                class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold border ${payBadge.cls} transition hover:opacity-85">
+                                ${payBadge.label}
+                            </button>
+                            ${o.dueDate ? `<div class="text-[11px] ${isOverdue ? 'text-rose-400 font-semibold' : 'text-slate-400'} mt-1">Hạn: ${formatDateVN(o.dueDate)}</div>` : ''}
+                        </td>
+                        <td class="px-4 py-3.5 align-top text-xs text-slate-600">
+                            ${o.contact ? `<div class="flex items-start gap-1.5"><i class="fa-solid fa-address-book text-slate-400 mt-0.5"></i><span>${o.contact}</span></div>` : '<span class="text-slate-400 italic">Chưa cập nhật</span>'}
+                        </td>
+                        <td class="px-4 py-3.5 align-middle text-center">${renderDocCell(o, 'prFile', 'Request Order (PR)')}</td>
+                        <td class="px-4 py-3.5 align-middle text-center">${renderDocCell(o, 'invoiceFile', 'Hóa đơn thanh toán')}</td>
+                        <td class="px-4 py-3.5 align-middle text-center">${renderDocCell(o, 'paymentFile', 'Đề nghị thanh toán')}</td>
+                        <td class="px-4 py-3.5 align-middle text-center">${statusBadge}</td>
+                        <td class="px-4 py-3.5 align-middle text-center">
+                            <div class="flex flex-col items-center gap-2">
+                                ${zaloBtn}
+                                <div class="flex items-center gap-3 text-slate-400">
+                                    <button onclick="openOrderModal('${o.id}')" title="Sửa đơn hàng" class="hover:text-blue-600 transition"><i class="fa-solid fa-pen-to-square"></i></button>
+                                    <button onclick="confirmDeleteOrder('${o.id}')" title="Xóa đơn hàng" class="hover:text-rose-600 transition"><i class="fa-solid fa-trash-can"></i></button>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // ============================================================
+        // UPLOAD / XEM / XÓA FILE NHANH TRỰC TIẾP TRÊN BẢNG
+        // ============================================================
+        function triggerQuickUpload(orderId, field) {
+            quickUploadTarget = { orderId, field };
+            const input = document.getElementById('quickFileInput');
+            input.value = '';
+            input.click();
+        }
+
+        async function handleQuickFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file || !quickUploadTarget.orderId) return;
+
+            const order = orders.find(o => o.id === quickUploadTarget.orderId);
+            if (!order) return;
+
+            const fileObj = await readFileAsDataURL(file);
+            order[quickUploadTarget.field] = fileObj;
+            await saveOrderToDB(order);
+            renderTable();
+            showToast(`Đã đính kèm file "${file.name}"`);
+        }
+
+        function previewFile(orderId, field, label) {
+            const order = orders.find(o => o.id === orderId);
+            if (!order || !order[field]) return;
+            const fileObj = order[field];
+
+            document.getElementById('previewTitle').textContent = fileObj.name;
+            document.getElementById('previewSubtitle').textContent = `${order.code} - ${label}`;
+            const dlBtn = document.getElementById('previewDownloadBtn');
+            dlBtn.href = fileObj.dataUrl;
+            dlBtn.download = fileObj.name;
+
+            const content = document.getElementById('previewContent');
+            if (fileObj.type.startsWith('image/')) {
+                content.innerHTML = `<img src="${fileObj.dataUrl}" alt="${fileObj.name}" class="max-w-full max-h-[65vh] rounded-lg shadow">`;
+            } else if (fileObj.type === 'application/pdf') {
+                content.innerHTML = `<iframe src="${fileObj.dataUrl}" class="w-full h-[65vh] rounded-lg border border-slate-300 bg-white"></iframe>`;
+            } else if (fileObj.type.startsWith('text/')) {
+                try {
+                    const text = decodeURIComponent(fileObj.dataUrl.split(',')[1]);
+                    content.innerHTML = `<pre class="w-full bg-white p-5 rounded-xl border border-slate-200 text-sm text-slate-800 whitespace-pre-wrap font-mono shadow-sm">${text}</pre>`;
+                } catch {
+                    content.innerHTML = `<p class="text-slate-600">Vui lòng bấm "Tải xuống" để xem nội dung file này.</p>`;
+                }
+            } else {
+                content.innerHTML = `
+                    <div class="text-center py-8">
+                        <i class="fa-solid fa-file-arrow-down text-5xl text-blue-500 mb-3"></i>
+                        <p class="text-slate-700 font-medium">Định dạng file không hỗ trợ xem trực tiếp.</p>
+                        <p class="text-slate-500 text-sm mt-1">Vui lòng bấm nút "Tải xuống" ở góc trên để mở file.</p>
+                    </div>
+                `;
+            }
+
+            const modal = document.getElementById('previewModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closePreviewModal() {
+            const modal = document.getElementById('previewModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // ============================================================
+        // THÊM / SỬA / XÓA ĐƠN HÀNG
+        // ============================================================
+        function openOrderModal(orderId = null) {
+            const form = document.getElementById('orderForm');
+            form.reset();
+            document.getElementById('modalFilePRName').textContent = '';
+            document.getElementById('modalFileInvoiceName').textContent = '';
+            document.getElementById('modalFilePaymentName').textContent = '';
+
+            if (orderId) {
+                const order = orders.find(o => o.id === orderId);
+                if (!order) return;
+                document.getElementById('orderModalTitle').textContent = `Sửa đơn hàng ${order.code}`;
+                document.getElementById('editOrderId').value = order.id;
+                document.getElementById('inputCode').value = order.code;
+                document.getElementById('inputDate').value = order.date;
+                document.getElementById('inputDueDate').value = order.dueDate || '';
+                document.getElementById('inputAmount').value = order.amount || '';
+                document.getElementById('inputPaymentStatus').value = order.paymentStatus || 'unpaid';
+                document.getElementById('inputSupplier').value = order.supplier;
+                document.getElementById('inputItem').value = order.item;
+                document.getElementById('inputContact').value = order.contact || '';
+                document.getElementById('inputNote').value = order.note || '';
+                if (order.prFile) document.getElementById('modalFilePRName').textContent = `Hiện có: ${order.prFile.name}`;
+                if (order.invoiceFile) document.getElementById('modalFileInvoiceName').textContent = `Hiện có: ${order.invoiceFile.name}`;
+                if (order.paymentFile) document.getElementById('modalFilePaymentName').textContent = `Hiện có: ${order.paymentFile.name}`;
+            } else {
+                document.getElementById('orderModalTitle').textContent = 'Thêm Đơn Hàng Mới';
+                document.getElementById('editOrderId').value = '';
+                document.getElementById('inputDate').value = new Date().toISOString().split('T')[0];
+                const nextNum = String(orders.length + 1).padStart(3, '0');
+                document.getElementById('inputCode').value = `PO-${nextNum}`;
+            }
+
+            const modal = document.getElementById('orderModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeOrderModal() {
+            const modal = document.getElementById('orderModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        async function saveOrder(event) {
+            event.preventDefault();
+            const editId = document.getElementById('editOrderId').value;
+            const existing = editId ? orders.find(o => o.id === editId) : null;
+
+            const prInput = document.getElementById('modalFilePR').files[0];
+            const invInput = document.getElementById('modalFileInvoice').files[0];
+            const payInput = document.getElementById('modalFilePayment').files[0];
+
+            const orderObj = {
+                id: editId || 'po-' + Date.now(),
+                code: document.getElementById('inputCode').value.trim(),
+                date: document.getElementById('inputDate').value,
+                dueDate: document.getElementById('inputDueDate').value,
+                amount: Number(document.getElementById('inputAmount').value) || 0,
+                paymentStatus: document.getElementById('inputPaymentStatus').value || 'unpaid',
+                supplier: document.getElementById('inputSupplier').value.trim(),
+                item: document.getElementById('inputItem').value.trim(),
+                contact: document.getElementById('inputContact').value.trim(),
+                note: document.getElementById('inputNote').value.trim(),
+                prFile: prInput ? await readFileAsDataURL(prInput) : (existing ? existing.prFile : null),
+                invoiceFile: invInput ? await readFileAsDataURL(invInput) : (existing ? existing.invoiceFile : null),
+                paymentFile: payInput ? await readFileAsDataURL(payInput) : (existing ? existing.paymentFile : null)
+            };
+
+            await saveOrderToDB(orderObj);
+            if (existing) {
+                const idx = orders.findIndex(o => o.id === editId);
+                orders[idx] = orderObj;
+                showToast(`Đã cập nhật đơn hàng ${orderObj.code}`);
+            } else {
+                orders.unshift(orderObj);
+                showToast(`Đã thêm đơn hàng ${orderObj.code}`);
+            }
+            closeOrderModal();
+            renderTable();
+        }
+
+        async function cyclePaymentStatus(orderId) {
+            const order = orders.find(o => o.id === orderId);
+            if (!order) return;
+            const flow = ['unpaid', 'partial', 'paid'];
+            const next = flow[(flow.indexOf(order.paymentStatus || 'unpaid') + 1) % flow.length];
+            order.paymentStatus = next;
+            await saveOrderToDB(order);
+            renderTable();
+            showToast(`Đã cập nhật trạng thái thanh toán của ${order.code}`);
+        }
+
+        function exportDataJSON() {
+            const payload = {
+                exportedAt: new Date().toISOString(),
+                orders,
+                backupOrders
+            };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `quan-ly-mua-hang-${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Đã xuất file sao lưu JSON');
+        }
+
+        async function importDataJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            try {
+                const text = await file.text();
+                const data = JSON.parse(text);
+                if (Array.isArray(data.orders)) {
+                    for (const o of data.orders) await saveOrderToDB(o);
+                    orders = await getAllOrdersFromDB();
+                }
+                if (Array.isArray(data.backupOrders)) {
+                    for (const b of data.backupOrders) await saveBackupToDB(b);
+                    backupOrders = await getAllBackupsFromDB();
+                }
+                renderTable();
+                renderBackupList();
+                showToast('Đã khôi phục dữ liệu thành công');
+            } catch {
+                showToast('File sao lưu không hợp lệ', true);
+            } finally {
+                event.target.value = '';
+            }
+        }
+
+        // Xác nhận xóa dùng Modal (không dùng confirm() gốc)
+        let pendingConfirmCallback = null;
+        function openConfirmModal(title, message, callback) {
+            document.getElementById('confirmTitle').textContent = title;
+            document.getElementById('confirmMessage').textContent = message;
+            pendingConfirmCallback = callback;
+            const modal = document.getElementById('confirmModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+        function closeConfirmModal() {
+            const modal = document.getElementById('confirmModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            pendingConfirmCallback = null;
+        }
+        document.getElementById('confirmActionBtn').addEventListener('click', async () => {
+            if (pendingConfirmCallback) await pendingConfirmCallback();
+            closeConfirmModal();
+        });
+
+        function confirmDeleteOrder(orderId) {
+            const order = orders.find(o => o.id === orderId);
+            if (!order) return;
+            openConfirmModal(
+                `Xóa đơn hàng ${order.code}?`,
+                `Đơn hàng của "${order.supplier}" và toàn bộ file đính kèm sẽ bị xóa vĩnh viễn.`,
+                async () => {
+                    await deleteOrderFromDB(orderId);
+                    orders = orders.filter(o => o.id !== orderId);
+                    renderTable();
+                    showToast(`Đã xóa đơn hàng ${order.code}`);
+                }
+            );
+        }
+
+        function confirmRemoveFile(orderId, field, label) {
+            const order = orders.find(o => o.id === orderId);
+            if (!order) return;
+            openConfirmModal(
+                `Xóa file ${label}?`,
+                `File sẽ bị gỡ khỏi đơn hàng ${order.code}.`,
+                async () => {
+                    order[field] = null;
+                    await saveOrderToDB(order);
+                    renderTable();
+                    showToast(`Đã gỡ file ${label}`);
+                }
+            );
+        }
+
+        // ============================================================
+        // TÍNH NĂNG NHẮC NHỞ & CÀI ĐẶT ZALO
+        // ============================================================
+        function getZaloSettings() {
+            return {
+                phone: localStorage.getItem('zalo_phone') || '',
+                webhook: localStorage.getItem('zalo_webhook') || ''
+            };
+        }
+
+        function updateZaloStatusDot() {
+            const { phone } = getZaloSettings();
+            const dot = document.getElementById('zaloStatusDot');
+            dot.className = phone ? 'w-2 h-2 rounded-full bg-emerald-500' : 'w-2 h-2 rounded-full bg-amber-400';
+        }
+
+        function openZaloSettings() {
+            const { phone, webhook } = getZaloSettings();
+            document.getElementById('settingZaloPhone').value = phone;
+            document.getElementById('settingZaloWebhook').value = webhook;
+            const modal = document.getElementById('zaloSettingsModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeZaloSettings() {
+            const modal = document.getElementById('zaloSettingsModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function saveZaloSettings() {
+            const phone = document.getElementById('settingZaloPhone').value.trim();
+            const webhook = document.getElementById('settingZaloWebhook').value.trim();
+            localStorage.setItem('zalo_phone', phone);
+            localStorage.setItem('zalo_webhook', webhook);
+            updateZaloStatusDot();
+            closeZaloSettings();
+            showToast('Đã lưu cài đặt Zalo');
+        }
+
+        function openZaloModal(orderId) {
+            const order = orders.find(o => o.id === orderId);
+            if (!order) return;
+            const missing = getMissingDocs(order);
+            const { phone } = getZaloSettings();
+
+            const msg = `[Nhắc nhở mua hàng] Đơn ${order.code} (NCC: ${order.supplier} - Mặt hàng: ${order.item}) hiện còn THIẾU: ${missing.join(', ')}.\nLiên hệ NCC: ${order.contact || 'Chưa cập nhật'}.\nVui lòng bổ sung hồ sơ thanh toán sớm!`;
+
+            document.getElementById('zaloRecipientPhone').value = phone;
+            document.getElementById('zaloMessageText').value = msg;
+
+            const modal = document.getElementById('zaloModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeZaloModal() {
+            const modal = document.getElementById('zaloModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function copyZaloMessage() {
+            const textarea = document.getElementById('zaloMessageText');
+            textarea.select();
+            document.execCommand('copy');
+            showToast('Đã copy nội dung tin nhắn!');
+        }
+
+        function copyAndOpenZalo() {
+            const phoneInput = document.getElementById('zaloRecipientPhone').value.trim().replace(/\D/g, '');
+            copyZaloMessage();
+            if (phoneInput) {
+                localStorage.setItem('zalo_phone', phoneInput);
+                updateZaloStatusDot();
+                window.open(`https://zalo.me/${phoneInput}`, '_blank');
+            } else {
+                showToast('Vui lòng nhập SĐT Zalo người nhận trước khi mở', true);
+            }
+        }
+
+        // ============================================================
+        // TAB 2: QUẢN LÝ ĐƠN HÀNG DỰ BỊ & SO SÁNH GIÁ NCC
+        // ============================================================
+        function setBackupFilter(filter) {
+            currentBackupFilter = filter;
+            document.querySelectorAll('.backup-filter-btn').forEach(btn => {
+                btn.className = 'backup-filter-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-slate-100 text-slate-600 hover:bg-slate-200';
+            });
+            const activeBtn = document.getElementById(`backup-filter-${filter}`);
+            if (activeBtn) {
+                activeBtn.className = 'backup-filter-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-blue-600 text-white';
+            }
+            renderBackupList();
+        }
+
+        function renderBackupList() {
+            const container = document.getElementById('backupListContainer');
+            const emptyState = document.getElementById('backupEmptyState');
+            const query = (document.getElementById('backupSearchInput')?.value || '').trim().toLowerCase();
+
+            // Thống kê Tab 2
+            const total = backupOrders.length;
+            const considering = backupOrders.filter(b => b.status !== 'awarded').length;
+            const awarded = total - considering;
+            document.getElementById('statBackupTotal').textContent = total;
+            document.getElementById('statBackupConsidering').textContent = considering;
+            document.getElementById('statBackupAwarded').textContent = awarded;
+            document.getElementById('tabBadgeBackup').textContent = considering;
+
+            const filtered = backupOrders.filter(b => {
+                if (currentBackupFilter === 'considering' && b.status === 'awarded') return false;
+                if (currentBackupFilter === 'awarded' && b.status !== 'awarded') return false;
+                if (query) {
+                    const quotesText = (b.quotes || []).map(q => `${q.supplier} ${q.contact} ${q.note}`).join(' ');
+                    const haystack = `${b.item} ${b.note} ${quotesText}`.toLowerCase();
+                    if (!haystack.includes(query)) return false;
+                }
+                return true;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+            emptyState.classList.add('hidden');
+
+            container.innerHTML = filtered.map(b => {
+                const isAwarded = b.status === 'awarded';
+                const quotes = b.quotes || [];
+                // Tìm đơn giá thấp nhất để tự động highlight
+                let minPrice = Infinity;
+                quotes.forEach(q => {
+                    const p = Number(q.unitPrice);
+                    if (p > 0 && p < minPrice) minPrice = p;
+                });
+
+                const statusBadge = isAwarded
+                    ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700"><i class="fa-solid fa-check-double"></i> Đã chốt NCC</span>`
+                    : `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-700"><i class="fa-solid fa-scale-balanced"></i> Đang cân nhắc (${quotes.length} NCC)</span>`;
+
+                const quotesHtml = quotes.length === 0
+                    ? `<div class="p-6 text-center text-sm text-slate-500 bg-slate-50/70 rounded-xl border border-dashed border-slate-300">
+                        Chưa có báo giá nhà cung cấp nào. Bấm <strong>"+ Thêm NCC báo giá"</strong> để so sánh!
+                       </div>`
+                    : `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        ${quotes.map(q => {
+                            const totalMoney = (Number(q.unitPrice) || 0) * (Number(b.quantity) || 1);
+                            const isBestPrice = Number(q.unitPrice) > 0 && Number(q.unitPrice) === minPrice && quotes.length > 1;
+                            const isSelected = b.selectedQuoteId === q.id;
+                            const cardBorder = isSelected
+                                ? 'border-emerald-500 ring-2 ring-emerald-200 bg-emerald-50/30'
+                                : (isBestPrice ? 'border-emerald-400 bg-emerald-50/20' : 'border-slate-200 bg-white');
+
+                            const quoteFileHtml = q.quoteFile
+                                ? `<div class="flex items-center gap-2 mt-2">
+                                    <button onclick="previewQuoteFile('${b.id}', '${q.id}')" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 truncate max-w-[180px]">
+                                        <i class="fa-solid fa-file-pdf"></i>
+                                        <span class="truncate">${q.quoteFile.name}</span>
+                                    </button>
+                                    <button onclick="triggerQuickQuoteUpload('${b.id}', '${q.id}')" title="Thay file" class="text-xs text-blue-600 hover:underline">Thay</button>
+                                    <button onclick="confirmRemoveQuoteFile('${b.id}', '${q.id}')" title="Xóa file" class="text-xs text-rose-500 hover:underline">Xóa</button>
+                                   </div>`
+                                : `<button onclick="triggerQuickQuoteUpload('${b.id}', '${q.id}')" class="mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-50 text-slate-600 border border-dashed border-slate-300 hover:bg-slate-100">
+                                    <i class="fa-solid fa-paperclip"></i> Đính kèm báo giá
+                                   </button>`;
+
+                            return `
+                                <div class="rounded-xl border ${cardBorder} p-4 flex flex-col justify-between shadow-sm transition">
+                                    <div>
+                                        <div class="flex items-start justify-between gap-2 mb-2">
+                                            <h4 class="font-bold text-slate-900 text-sm leading-snug">${q.supplier}</h4>
+                                            <div class="flex items-center gap-2 shrink-0 text-slate-400">
+                                                <button onclick="openQuoteModal('${b.id}', '${q.id}')" title="Sửa báo giá" class="hover:text-blue-600"><i class="fa-solid fa-pen text-xs"></i></button>
+                                                <button onclick="confirmDeleteQuote('${b.id}', '${q.id}')" title="Xóa báo giá" class="hover:text-rose-600"><i class="fa-solid fa-trash-can text-xs"></i></button>
+                                            </div>
+                                        </div>
+
+                                        <div class="flex flex-wrap gap-1.5 mb-3">
+                                            ${isBestPrice ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-600 text-white"><i class="fa-solid fa-trophy"></i> Giá tốt nhất</span>` : ''}
+                                            ${isSelected ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-blue-600 text-white"><i class="fa-solid fa-check"></i> Đã chọn</span>` : ''}
+                                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600">${q.vatStatus}</span>
+                                        </div>
+
+                                        <div class="bg-slate-50 rounded-lg p-2.5 mb-3 border border-slate-100">
+                                            <div class="flex items-baseline justify-between">
+                                                <span class="text-xs text-slate-500">Đơn giá:</span>
+                                                <span class="font-bold text-slate-900 text-sm">${formatCurrencyVN(q.unitPrice)}</span>
+                                            </div>
+                                            <div class="flex items-baseline justify-between mt-1 pt-1 border-t border-slate-200/70">
+                                                <span class="text-xs text-slate-500">Thành tiền (x${b.quantity}):</span>
+                                                <span class="font-bold ${isBestPrice ? 'text-emerald-700' : 'text-blue-700'} text-base">${formatCurrencyVN(totalMoney)}</span>
+                                            </div>
+                                        </div>
+
+                                        <div class="space-y-1 text-xs text-slate-600">
+                                            ${q.contact ? `<div><i class="fa-solid fa-phone w-4 text-slate-400"></i> ${q.contact}</div>` : ''}
+                                            ${q.deliveryTime ? `<div><i class="fa-solid fa-truck-fast w-4 text-slate-400"></i> Giao hàng: ${q.deliveryTime}</div>` : ''}
+                                            ${q.note ? `<div class="text-slate-500 italic mt-1"><i class="fa-regular fa-comment-dots w-4 text-slate-400"></i> ${q.note}</div>` : ''}
+                                        </div>
+
+                                        ${quoteFileHtml}
+                                    </div>
+
+                                    <div class="mt-4 pt-3 border-t border-slate-100">
+                                        ${!isAwarded
+                                            ? `<button onclick="awardQuoteToOrder('${b.id}', '${q.id}')" class="w-full py-2 px-3 rounded-lg text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 shadow-sm transition flex items-center justify-center gap-1.5">
+                                                <i class="fa-solid fa-circle-check"></i> Chốt chọn & Chuyển sang Đơn chính thức
+                                               </button>`
+                                            : (isSelected
+                                                ? `<div class="text-center text-xs font-semibold text-emerald-700 py-1"><i class="fa-solid fa-check-double mr-1"></i> Đã chuyển sang Tab 1</div>`
+                                                : `<div class="text-center text-xs text-slate-400 py-1">Không được chọn</div>`)
+                                        }
+                                    </div>
+                                </div>
+                            `;
+                        }).join('')}
+                       </div>`;
+
+                return `
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div class="px-5 py-4 bg-slate-50/80 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div>
+                                <div class="flex items-center gap-2.5 flex-wrap">
+                                    <h3 class="text-base font-bold text-slate-900">${b.item}</h3>
+                                    ${statusBadge}
+                                </div>
+                                <div class="flex items-center gap-4 text-xs text-slate-500 mt-1.5 flex-wrap">
+                                    <span><i class="fa-solid fa-cubes mr-1 text-slate-400"></i>SL dự kiến: <strong class="text-slate-700">${b.quantity} ${b.unit || ''}</strong></span>
+                                    ${b.neededDate ? `<span><i class="fa-regular fa-calendar mr-1 text-slate-400"></i>Ngày cần: <strong class="text-slate-700">${formatDateVN(b.neededDate)}</strong></span>` : ''}
+                                    ${b.note ? `<span><i class="fa-regular fa-note-sticky mr-1 text-slate-400"></i>${b.note}</span>` : ''}
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2 shrink-0 flex-wrap">
+                                <button onclick="openQuoteModal('${b.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 transition">
+                                    <i class="fa-solid fa-plus"></i> Thêm NCC báo giá
+                                </button>
+                                <button onclick="openBackupModal('${b.id}')" title="Sửa đơn dự bị" class="p-2 rounded-lg text-slate-500 hover:text-blue-600 hover:bg-slate-200/70 transition"><i class="fa-solid fa-pen-to-square"></i></button>
+                                <button onclick="confirmDeleteBackup('${b.id}')" title="Xóa đơn dự bị" class="p-2 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition"><i class="fa-solid fa-trash-can"></i></button>
+                            </div>
+                        </div>
+                        <div class="p-5">
+                            ${quotesHtml}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Modal Thêm/Sửa Đơn dự bị
+        function openBackupModal(backupId = null) {
+            document.getElementById('backupForm').reset();
+            if (backupId) {
+                const b = backupOrders.find(x => x.id === backupId);
+                if (!b) return;
+                document.getElementById('backupModalTitle').textContent = 'Sửa Đơn Hàng Dự Bị';
+                document.getElementById('editBackupId').value = b.id;
+                document.getElementById('backupInputItem').value = b.item;
+                document.getElementById('backupInputQty').value = b.quantity;
+                document.getElementById('backupInputUnit').value = b.unit || '';
+                document.getElementById('backupInputDate').value = b.neededDate || '';
+                document.getElementById('backupInputNote').value = b.note || '';
+            } else {
+                document.getElementById('backupModalTitle').textContent = 'Thêm Đơn Hàng Dự Bị';
+                document.getElementById('editBackupId').value = '';
+                document.getElementById('backupInputQty').value = 1;
+            }
+            const modal = document.getElementById('backupModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeBackupModal() {
+            const modal = document.getElementById('backupModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        async function saveBackupOrder(event) {
+            event.preventDefault();
+            const editId = document.getElementById('editBackupId').value;
+            const existing = editId ? backupOrders.find(x => x.id === editId) : null;
+
+            const backupObj = {
+                id: editId || 'bk-' + Date.now(),
+                item: document.getElementById('backupInputItem').value.trim(),
+                quantity: Number(document.getElementById('backupInputQty').value) || 1,
+                unit: document.getElementById('backupInputUnit').value.trim(),
+                neededDate: document.getElementById('backupInputDate').value,
+                note: document.getElementById('backupInputNote').value.trim(),
+                status: existing ? existing.status : 'considering',
+                selectedQuoteId: existing ? existing.selectedQuoteId : null,
+                quotes: existing ? existing.quotes : []
+            };
+
+            await saveBackupToDB(backupObj);
+            if (existing) {
+                const idx = backupOrders.findIndex(x => x.id === editId);
+                backupOrders[idx] = backupObj;
+                showToast('Đã cập nhật đơn hàng dự bị');
+            } else {
+                backupOrders.unshift(backupObj);
+                showToast('Đã thêm đơn hàng dự bị mới');
+            }
+            closeBackupModal();
+            renderBackupList();
+        }
+
+        function confirmDeleteBackup(backupId) {
+            const b = backupOrders.find(x => x.id === backupId);
+            if (!b) return;
+            openConfirmModal(
+                'Xóa đơn hàng dự bị?',
+                `Hạng mục "${b.item}" và tất cả báo giá NCC bên trong sẽ bị xóa.`,
+                async () => {
+                    await deleteBackupFromDB(backupId);
+                    backupOrders = backupOrders.filter(x => x.id !== backupId);
+                    renderBackupList();
+                    showToast('Đã xóa đơn hàng dự bị');
+                }
+            );
+        }
+
+        // Modal Thêm/Sửa Báo giá NCC
+        function openQuoteModal(backupId, quoteId = null) {
+            document.getElementById('quoteForm').reset();
+            document.getElementById('quoteBackupId').value = backupId;
+            document.getElementById('quoteInputFileName').textContent = '';
+
+            if (quoteId) {
+                const b = backupOrders.find(x => x.id === backupId);
+                const q = b?.quotes?.find(x => x.id === quoteId);
+                if (!q) return;
+                document.getElementById('quoteModalTitle').textContent = 'Sửa Báo Giá NCC';
+                document.getElementById('editQuoteId').value = q.id;
+                document.getElementById('quoteInputSupplier').value = q.supplier;
+                document.getElementById('quoteInputContact').value = q.contact || '';
+                document.getElementById('quoteInputPrice').value = q.unitPrice;
+                document.getElementById('quoteInputVat').value = q.vatStatus || 'Đã gồm VAT';
+                document.getElementById('quoteInputDelivery').value = q.deliveryTime || '';
+                document.getElementById('quoteInputNote').value = q.note || '';
+                if (q.quoteFile) {
+                    document.getElementById('quoteInputFileName').textContent = `Hiện có: ${q.quoteFile.name}`;
+                }
+            } else {
+                document.getElementById('quoteModalTitle').textContent = 'Thêm Báo Giá Nhà Cung Cấp';
+                document.getElementById('editQuoteId').value = '';
+            }
+
+            const modal = document.getElementById('quoteModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeQuoteModal() {
+            const modal = document.getElementById('quoteModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        async function saveQuote(event) {
+            event.preventDefault();
+            const backupId = document.getElementById('quoteBackupId').value;
+            const editQuoteId = document.getElementById('editQuoteId').value;
+            const b = backupOrders.find(x => x.id === backupId);
+            if (!b) return;
+            b.quotes = b.quotes || [];
+
+            const existingQuote = editQuoteId ? b.quotes.find(x => x.id === editQuoteId) : null;
+            const fileInput = document.getElementById('quoteInputFile').files[0];
+
+            const quoteObj = {
+                id: editQuoteId || 'q-' + Date.now(),
+                supplier: document.getElementById('quoteInputSupplier').value.trim(),
+                contact: document.getElementById('quoteInputContact').value.trim(),
+                unitPrice: Number(document.getElementById('quoteInputPrice').value) || 0,
+                vatStatus: document.getElementById('quoteInputVat').value,
+                deliveryTime: document.getElementById('quoteInputDelivery').value.trim(),
+                note: document.getElementById('quoteInputNote').value.trim(),
+                quoteFile: fileInput ? await readFileAsDataURL(fileInput) : (existingQuote ? existingQuote.quoteFile : null)
+            };
+
+            if (existingQuote) {
+                const idx = b.quotes.findIndex(x => x.id === editQuoteId);
+                b.quotes[idx] = quoteObj;
+                showToast('Đã cập nhật báo giá NCC');
+            } else {
+                b.quotes.push(quoteObj);
+                showToast('Đã thêm báo giá NCC');
+            }
+
+            await saveBackupToDB(b);
+            closeQuoteModal();
+            renderBackupList();
+        }
+
+        function confirmDeleteQuote(backupId, quoteId) {
+            const b = backupOrders.find(x => x.id === backupId);
+            const q = b?.quotes?.find(x => x.id === quoteId);
+            if (!q) return;
+            openConfirmModal(
+                'Xóa báo giá này?',
+                `Báo giá của "${q.supplier}" sẽ bị xóa khỏi danh sách so sánh.`,
+                async () => {
+                    b.quotes = b.quotes.filter(x => x.id !== quoteId);
+                    await saveBackupToDB(b);
+                    renderBackupList();
+                    showToast('Đã xóa báo giá NCC');
+                }
+            );
+        }
+
+        // Upload / Xem / Xóa file báo giá nhanh
+        function triggerQuickQuoteUpload(backupId, quoteId) {
+            quickQuoteUploadTarget = { backupId, quoteId };
+            const input = document.getElementById('quickQuoteFileInput');
+            input.value = '';
+            input.click();
+        }
+
+        async function handleQuickQuoteFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file || !quickQuoteUploadTarget.backupId) return;
+            const b = backupOrders.find(x => x.id === quickQuoteUploadTarget.backupId);
+            const q = b?.quotes?.find(x => x.id === quickQuoteUploadTarget.quoteId);
+            if (!q) return;
+
+            q.quoteFile = await readFileAsDataURL(file);
+            await saveBackupToDB(b);
+            renderBackupList();
+            showToast(`Đã đính kèm báo giá "${file.name}"`);
+        }
+
+        function previewQuoteFile(backupId, quoteId) {
+            const b = backupOrders.find(x => x.id === backupId);
+            const q = b?.quotes?.find(x => x.id === quoteId);
+            if (!q || !q.quoteFile) return;
+            const fileObj = q.quoteFile;
+
+            document.getElementById('previewTitle').textContent = fileObj.name;
+            document.getElementById('previewSubtitle').textContent = `Báo giá - ${q.supplier}`;
+            const dlBtn = document.getElementById('previewDownloadBtn');
+            dlBtn.href = fileObj.dataUrl;
+            dlBtn.download = fileObj.name;
+
+            const content = document.getElementById('previewContent');
+            if (fileObj.type.startsWith('image/')) {
+                content.innerHTML = `<img src="${fileObj.dataUrl}" alt="${fileObj.name}" class="max-w-full max-h-[65vh] rounded-lg shadow">`;
+            } else if (fileObj.type === 'application/pdf') {
+                content.innerHTML = `<iframe src="${fileObj.dataUrl}" class="w-full h-[65vh] rounded-lg border border-slate-300 bg-white"></iframe>`;
+            } else if (fileObj.type.startsWith('text/')) {
+                try {
+                    const text = decodeURIComponent(fileObj.dataUrl.split(',')[1]);
+                    content.innerHTML = `<pre class="w-full bg-white p-5 rounded-xl border border-slate-200 text-sm text-slate-800 whitespace-pre-wrap font-mono shadow-sm">${text}</pre>`;
+                } catch {
+                    content.innerHTML = `<p class="text-slate-600">Vui lòng bấm "Tải xuống" để xem nội dung file này.</p>`;
+                }
+            } else {
+                content.innerHTML = `
+                    <div class="text-center py-8">
+                        <i class="fa-solid fa-file-arrow-down text-5xl text-blue-500 mb-3"></i>
+                        <p class="text-slate-700 font-medium">Định dạng file không hỗ trợ xem trực tiếp.</p>
+                        <p class="text-slate-500 text-sm mt-1">Vui lòng bấm nút "Tải xuống" ở góc trên để mở file.</p>
+                    </div>
+                `;
+            }
+            const modal = document.getElementById('previewModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function confirmRemoveQuoteFile(backupId, quoteId) {
+            const b = backupOrders.find(x => x.id === backupId);
+            const q = b?.quotes?.find(x => x.id === quoteId);
+            if (!q) return;
+            openConfirmModal(
+                'Xóa file báo giá?',
+                `File báo giá sẽ bị gỡ khỏi "${q.supplier}".`,
+                async () => {
+                    q.quoteFile = null;
+                    await saveBackupToDB(b);
+                    renderBackupList();
+                    showToast('Đã gỡ file báo giá');
+                }
+            );
+        }
+
+        // Chốt chọn NCC & Tự động chuyển sang Tab 1 (Đơn hàng chính thức)
+        async function awardQuoteToOrder(backupId, quoteId) {
+            const b = backupOrders.find(x => x.id === backupId);
+            const q = b?.quotes?.find(x => x.id === quoteId);
+            if (!b || !q) return;
+
+            const nextNum = String(orders.length + 1).padStart(3, '0');
+            const newOrder = {
+                id: 'po-' + Date.now(),
+                code: `PO-${nextNum}`,
+                date: new Date().toISOString().split('T')[0],
+                dueDate: '',
+                amount: (Number(q.unitPrice) || 0) * (Number(b.quantity) || 1),
+                paymentStatus: 'unpaid',
+                supplier: q.supplier,
+                item: `${b.item} (${b.quantity} ${b.unit || ''})`.trim(),
+                contact: q.contact || '',
+                note: `Chốt từ đơn dự bị | Đơn giá: ${formatCurrencyVN(q.unitPrice)} (${q.vatStatus})${q.deliveryTime ? ' | Giao: ' + q.deliveryTime : ''}`,
+                prFile: null,
+                invoiceFile: null,
+                paymentFile: null
+            };
+
+            await saveOrderToDB(newOrder);
+            orders.push(newOrder);
+
+            b.status = 'awarded';
+            b.selectedQuoteId = q.id;
+            await saveBackupToDB(b);
+
+            renderTable();
+            renderBackupList();
+            showToast(`Đã chốt "${q.supplier}" và tạo đơn ${newOrder.code} bên Tab 1!`);
+        }
+
+        // ============================================================
+        // KHỞI ĐỘNG ỨNG DỤNG
+        // ============================================================
+        window.onload = async function () {
+            try {
+                await initDB();
+                orders = await getAllOrdersFromDB();
+                if (orders.length === 0) {
+                    await seedSampleData();
+                }
+                backupOrders = await getAllBackupsFromDB();
+                if (backupOrders.length === 0) {
+                    await seedBackupSampleData();
+                }
+                updateZaloStatusDot();
+                renderTable();
+                renderBackupList();
+            } catch (err) {
+                console.error('Lỗi khởi tạo ứng dụng:', err);
+                showToast('Không thể khởi tạo cơ sở dữ liệu trình duyệt', true);
+            }
+        };
+    </script>
+</body>
+</html>
